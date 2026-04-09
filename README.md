@@ -10,6 +10,15 @@ Users join the same session code and see live directional context toward shared 
 - Adaptive location tracking with battery-aware cadence
 - Magnetometer-based heading tracking + smoothing
 - Multi-user peer presence (active/stale filtering)
+- Focus mode vs group mode navigation
+- Radial selector from center dot (250ms ease-out)
+- Settings menu with 5-level accuracy/power control
+- Local avatar/name overrides for other users
+- Proximity intelligence (approaching / moving away / stationary)
+- Arrival detection (`<15m`) with vibration + stabilized UI
+- Spring-physics magnetic dot (`app/utils/physics.ts`)
+- Ripple layer + depth/parallax-ready compass rendering
+- Responsive compass scaling system for small/medium/large devices
 - Dark UI with magnetic compass center interaction
 
 ## Tech Stack
@@ -87,7 +96,8 @@ Recommended dev rules (replace in Firebase console for development only):
           "color": "#22d3ee",
           "name": "North 42",
           "isSharing": true,
-          "lastUpdated": 1760000000000
+          "lastUpdated": 1760000000000,
+          "accuracyMode": 3
         }
       },
       "lastUpdated": 1760000000000
@@ -130,5 +140,5 @@ Recommended dev rules (replace in Firebase console for development only):
 
 ## Additional Docs
 
-- [`COMPASS_APP_V02_CODEX_MASTER.md`](./COMPASS_APP_V02_CODEX_MASTER.md)
-- [`COMPASS_APP_V03_CODEX_MASTER.md`](./COMPASS_APP_V03_CODEX_MASTER.md)
+- [`v0.31_update_plan.md`](./v0.31_update_plan.md)
+- [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)

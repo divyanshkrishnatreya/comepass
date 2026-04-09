@@ -4,6 +4,8 @@ import { normalizeDegrees } from '../utils/math';
 import { smoothCircularDegrees } from '../utils/smoothing';
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'offline';
+export type AccuracyMode = 1 | 2 | 3 | 4 | 5;
+export type CompassViewMode = 'focus' | 'group';
 
 export interface LocationSnapshot {
   lat: number;
@@ -20,6 +22,7 @@ export interface UserSnapshot {
   name: string;
   isSharing: boolean;
   lastUpdated: number;
+  accuracyMode: AccuracyMode;
 }
 
 export interface UserIdentity {
@@ -28,17 +31,25 @@ export interface UserIdentity {
   name: string;
 }
 
+export interface LocalOverride {
+  avatar?: string;
+  name?: string;
+}
+
 interface SessionStore {
   userId: string;
   myIdentity: UserIdentity;
   sessionId: string | null;
   trackingEnabled: boolean;
+  accuracyMode: AccuracyMode;
+  viewMode: CompassViewMode;
   permissionGranted: boolean | null;
   connectionStatus: ConnectionStatus;
   myLocation: LocationSnapshot | null;
   myHeading: number;
   smoothedHeading: number;
   remoteUsers: Record<string, UserSnapshot>;
+  localOverrides: Record<string, LocalOverride>;
   targetUserId: string | null;
   arrowRotation: number;
   distanceMeters: number | null;
@@ -46,6 +57,11 @@ interface SessionStore {
 
   setSessionId: (sessionId: string | null) => void;
   setTrackingEnabled: (value: boolean) => void;
+  setAccuracyMode: (value: number) => void;
+  setViewMode: (value: CompassViewMode) => void;
+  updateMyIdentity: (value: Partial<UserIdentity>) => void;
+  setLocalOverride: (userId: string, value: LocalOverride) => void;
+  clearLocalOverride: (userId: string) => void;
   setPermissionGranted: (value: boolean | null) => void;
   setConnectionStatus: (status: ConnectionStatus) => void;
   setMyLocation: (value: LocationSnapshot | null) => void;
@@ -55,7 +71,7 @@ interface SessionStore {
   setArrowTarget: (
     rawRotation: number,
     distanceMeters: number,
-    targetUserId: string,
+    targetUserId: string | null,
     alpha?: number
   ) => void;
   clearTarget: () => void;
@@ -110,6 +126,28 @@ const createIdentity = (userId: string): UserIdentity => {
   };
 };
 
+const sanitizeText = (value: string | undefined): string | undefined => {
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+};
+
+const clampAccuracyMode = (value: number): AccuracyMode => {
+  if (!Number.isFinite(value)) {
+    return 3;
+  }
+  const rounded = Math.round(value);
+  if (rounded <= 1) {
+    return 1;
+  }
+  if (rounded >= 5) {
+    return 5;
+  }
+  return rounded as AccuracyMode;
+};
+
 const initialUserId = createUserId();
 const initialIdentity = createIdentity(initialUserId);
 
@@ -118,12 +156,15 @@ export const useSessionStore = create<SessionStore>((set) => ({
   myIdentity: initialIdentity,
   sessionId: null,
   trackingEnabled: false,
+  accuracyMode: 3,
+  viewMode: 'focus',
   permissionGranted: null,
   connectionStatus: 'connecting',
   myLocation: null,
   myHeading: 0,
   smoothedHeading: 0,
   remoteUsers: {},
+  localOverrides: {},
   targetUserId: null,
   arrowRotation: 0,
   distanceMeters: null,
@@ -132,6 +173,51 @@ export const useSessionStore = create<SessionStore>((set) => ({
   setSessionId: (sessionId) => set({ sessionId }),
 
   setTrackingEnabled: (trackingEnabled) => set({ trackingEnabled }),
+
+  setAccuracyMode: (value) => set({ accuracyMode: clampAccuracyMode(value) }),
+
+  setViewMode: (viewMode) => set({ viewMode }),
+
+  updateMyIdentity: (value) =>
+    set((state) => {
+      const nextName = sanitizeText(value.name);
+      const nextAvatar = sanitizeText(value.avatar);
+
+      return {
+        myIdentity: {
+          avatar: nextAvatar ?? state.myIdentity.avatar,
+          color: value.color ?? state.myIdentity.color,
+          name: nextName ?? state.myIdentity.name
+        }
+      };
+    }),
+
+  setLocalOverride: (userId, value) =>
+    set((state) => {
+      const avatar = sanitizeText(value.avatar);
+      const name = sanitizeText(value.name);
+
+      if (!avatar && !name) {
+        const { [userId]: _ignored, ...rest } = state.localOverrides;
+        return { localOverrides: rest };
+      }
+
+      return {
+        localOverrides: {
+          ...state.localOverrides,
+          [userId]: {
+            ...(avatar ? { avatar } : {}),
+            ...(name ? { name } : {})
+          }
+        }
+      };
+    }),
+
+  clearLocalOverride: (userId) =>
+    set((state) => {
+      const { [userId]: _ignored, ...rest } = state.localOverrides;
+      return { localOverrides: rest };
+    }),
 
   setPermissionGranted: (permissionGranted) => set({ permissionGranted }),
 
@@ -168,6 +254,8 @@ export const useSessionStore = create<SessionStore>((set) => ({
     set({
       sessionId: null,
       trackingEnabled: false,
+      accuracyMode: 3,
+      viewMode: 'focus',
       permissionGranted: null,
       connectionStatus: 'connecting',
       myLocation: null,

@@ -30,12 +30,10 @@ Do not use `127.0.0.1` on a second phone.
 ## Git and Release Steps
 
 ```bash
-git init
+git checkout -b beyond
 git add .
-git commit -m "Initial commit: ComePass app and docs"
-git branch -M main
-git remote add origin git@github.com:<username>/comepass.git
-git push -u origin main
+git commit -m "V0.31 flagship magnetic UI + physics + responsive system"
+git push -u origin beyond
 ```
 
 ## Production Hardening TODO
@@ -44,4 +42,3 @@ git push -u origin main
 - Add auth layer (OTP or Firebase Auth)
 - Add CI for typecheck and lint
 - Add e2e tests for multi-device sync
-

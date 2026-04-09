@@ -1,6 +1,6 @@
 import { onValue } from 'firebase/database';
 
-import { UserSnapshot } from '../store/useSessionStore';
+import { AccuracyMode, UserSnapshot } from '../store/useSessionStore';
 import { getSessionUsersRef, writeUserState } from './firebase';
 
 export const SYNC_DEBOUNCE_MS = 300;
@@ -16,8 +16,21 @@ interface UserPublisher {
   cancel: () => void;
 }
 
-const isFresh = (lastUpdated: number, now: number): boolean =>
-  now - lastUpdated <= STALE_WINDOW_MS;
+const toAccuracyMode = (value: unknown): AccuracyMode => {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return 3;
+  }
+
+  const rounded = Math.round(value);
+  if (rounded <= 1) {
+    return 1;
+  }
+  if (rounded >= 5) {
+    return 5;
+  }
+
+  return rounded as AccuracyMode;
+};
 
 const isUserSnapshot = (
   value: Partial<UserSnapshot> | undefined
@@ -52,7 +65,8 @@ const toSnapshot = (
       typeof value.name === 'string' && value.name.trim().length > 0
         ? value.name
         : 'Compass User',
-    isSharing: typeof value.isSharing === 'boolean' ? value.isSharing : true
+    isSharing: typeof value.isSharing === 'boolean' ? value.isSharing : true,
+    accuracyMode: toAccuracyMode(value.accuracyMode)
   };
 };
 
@@ -75,8 +89,7 @@ export const listenToSessionUsers = (
     usersRef,
     (snapshot) => {
       const rawUsers = (snapshot.val() ?? {}) as Record<string, Partial<UserSnapshot>>;
-      const now = Date.now();
-      const freshUsers: SessionUsersMap = {};
+      const parsedUsers: SessionUsersMap = {};
 
       Object.entries(rawUsers).forEach(([userId, rawUser]) => {
         const parsed = toSnapshot(rawUser);
@@ -84,14 +97,10 @@ export const listenToSessionUsers = (
           return;
         }
 
-        if (!isFresh(parsed.lastUpdated, now)) {
-          return;
-        }
-
-        freshUsers[userId] = parsed;
+        parsedUsers[userId] = parsed;
       });
 
-      onUsers(freshUsers);
+      onUsers(parsedUsers);
     },
     (error) => {
       onError?.(error.message);

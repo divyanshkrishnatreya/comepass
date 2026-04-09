@@ -11,6 +11,7 @@
 3. Sensor + location snapshots are published to Firebase.
 4. Remote peers are filtered and rendered in compass UI.
 5. Target rotation is calculated using bearing math and smoothing.
+6. Magnetic rendering uses spring physics to animate dot and avatar placement.
 
 ## Core Layers
 
@@ -27,6 +28,11 @@
 - Math + smoothing:
   - `app/utils/math.ts`
   - `app/utils/smoothing.ts`
+- Physics + scaling:
+  - `app/utils/physics.ts`
+  - `app/utils/scaling.ts`
+- Motion hooks:
+  - `app/hooks/useMagneticMotion.ts`
 
 ## Sync Model
 
@@ -65,9 +71,15 @@ Freshness windows:
 - Rotation computed as `bearing - heading`
 - Circular smoothing to prevent jumpy transitions
 
+## Magnetic UI Stack (V0.31)
+
+- `MagneticDot` drives center motion using spring + damping.
+- `Ripple` renders fluid pulse expansion behind center dot.
+- `Avatar` instances use spring-based polar placement around the dial.
+- `Compass` applies overlap-safe avatar bearing adjustment and responsive sizing.
+
 ## Operational Dependencies
 
 - Correct Firebase Realtime Database URL (region-aware)
 - Device location permission granted
 - Both peers online and sharing enabled
-
