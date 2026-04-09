@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Live Direction Compass",
+    "slug": "live-direction-compass",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "app",
+    "platforms": [
+      "android",
+      "ios"
+    ],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "android": {
+      "package": "com.compass.livedirection"
+    },
+    "ios": {
+      "bundleIdentifier": "com.compass.livedirection"
+    },
+    "plugins": [
+      "expo-asset"
+    ]
+  }
+}

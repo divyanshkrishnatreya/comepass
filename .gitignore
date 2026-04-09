@@ -1,0 +1,12 @@
+node_modules/
+.expo/
+.codex
+expo-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+dist/
+.DS_Store
+.env
+.env.*
+!.env.example
